@@ -43,7 +43,17 @@ app = Flask(__name__)
 def home():
     return render_template("index.html")
 
-#Menjalankan website
-if __name__ == "__main__":
-    app.run(debug=True)
+# Mengaktifkan login Google
+init_auth(app)
+
+# Perlindungan form dari CSRF
+csrf = CSRFProtect(app)
+
+# Penyimpanan privat setiap pengguna
+PRIVATE_DIR = BASE_DIR / "private_data"
+
+PRIVATE_DIR.mkdir(
+    parents=True,
+    exist_ok=True
+)
     
