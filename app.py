@@ -104,3 +104,124 @@ ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "webp", "gif"}
 app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024  # maksimal 2 MB
 
 LOW_STOCK = 5
+
+# ==========================================
+# CLASS INVENTORY (OOP)
+# ==========================================
+
+class Inventory:
+
+    def __init__(self, database):
+        self.database = database
+
+    @contextmanager
+    def connect(self):
+        connection = sqlite3.connect(self.database)
+        connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA foreign_keys = ON")
+
+        try:
+            with connection:
+                yield connection
+        finally:
+            connection.close()
+
+    # Membuat database dan tabel
+    def init(self):
+        with self.connect() as conn:
+
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS products (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    name TEXT NOT NULL,
+                    price INTEGER NOT NULL CHECK(price >= 0),
+                    stock INTEGER NOT NULL CHECK(stock >= 0),
+                    image TEXT
+                )
+            """)
+
+             # Migrasi: tambahkan kolom foto pada database lama
+            columns = [
+                row["name"] for row in
+                conn.execute("PRAGMA table_info(products)")
+            ]
+
+            if "image" not in columns:
+                conn.execute(
+                    "ALTER TABLE products ADD COLUMN image TEXT"
+                )
+
+            if "active" not in columns:
+                conn.execute(
+                "ALTER TABLE products ADD COLUMN active INTEGER NOT NULL DEFAULT 1"
+            )
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS sales (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    product_id INTEGER REFERENCES products(id),
+                    name TEXT,
+                    qty INTEGER,
+                    total INTEGER,
+                    created TEXT DEFAULT (
+                        datetime('now', 'localtime')
+                    )
+                )
+            """)
+
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS movements (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    product_id INTEGER REFERENCES products(id),
+                    name TEXT,
+                    qty INTEGER,
+                    reason TEXT,
+                    created TEXT DEFAULT (
+                        datetime('now', 'localtime')
+                    )
+                )
+            """)
+
+     # Menampilkan semua produk
+   # Menampilkan semua produk aktif
+    def products(self):
+
+        with self.connect() as conn:
+            return conn.execute("""
+            SELECT * FROM products
+            WHERE active = 1
+            ORDER BY name
+        """).fetchall()
+
+   # Mengambil satu produk aktif
+    def get(self, product_id):
+
+        with self.connect() as conn:
+            return conn.execute(
+            "SELECT * FROM products WHERE id = ? AND active = 1",
+            (product_id,)
+        ).fetchone()
+
+    # Menambahkan produk
+    def add(self, name, price, stock, image=None):
+
+        if not name or price < 0 or stock < 0:
+            raise ValueError("Data produk tidak valid.")
+
+        with self.connect() as conn:
+
+            product = conn.execute("""
+                INSERT INTO products (name, price, stock, image)
+                VALUES (?, ?, ?, ?)
+            """, (name, price, stock, image))
+
+            if stock > 0:
+                conn.execute("""
+                    INSERT INTO movements
+                    (product_id, name, qty, reason)
+                    VALUES (?, ?, ?, ?)
+                """, (
+                    product.lastrowid,
+                    name,
+                    stock,
+                    "Stok awal"
+                ))
