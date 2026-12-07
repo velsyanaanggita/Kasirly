@@ -556,3 +556,57 @@ def delete_image(filename):
     if path.parent == folder and path.is_file():
 
         path.unlink()
+
+# ==========================================
+# AKSES FOTO PRODUK PRIVAT
+# ==========================================
+
+@app.route("/private-image/<filename>")
+def private_image(filename):
+
+    return send_from_directory(
+        get_upload_folder(),
+        filename
+    )
+
+
+@app.errorhandler(RequestEntityTooLarge)
+def file_too_large(error):
+
+    flash("Ukuran foto maksimal 2 MB.", "error")
+
+    return redirect(request.referrer or url_for("produk"))
+
+
+# ==========================================
+# FORMAT RUPIAH
+# ==========================================
+
+@app.template_filter("rupiah")
+def rupiah(value):
+
+    return "Rp" + format(value or 0, ",").replace(",", ".")
+
+
+@app.context_processor
+def globals_for_templates():
+
+    return {"low_stock": LOW_STOCK}
+
+
+# ==========================================
+# HALAMAN DASHBOARD
+# ==========================================
+
+@app.route("/")
+def home():
+
+    return render_template(
+        "index.html",
+        page="Dashboard",
+        summary=inventory.summary(),
+        products=inventory.products(),
+        sales=inventory.history("sales")[:5],
+        chart_sales=inventory.daily_sales(7),
+        chart_stock=inventory.stock_distribution()
+    )
