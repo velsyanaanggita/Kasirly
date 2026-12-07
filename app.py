@@ -664,7 +664,13 @@ def produk():
 
             else:
 
-                new_image = save_image(request.files.get("image"))
+                uploaded_file = request.files.get("image")
+
+                print("Foto diterima:", uploaded_file)
+
+                new_image = save_image(uploaded_file)
+
+                print("Foto disimpan:", new_image)
 
                 inventory.add(
                     request.form["name"].strip(),
