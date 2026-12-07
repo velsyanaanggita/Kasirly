@@ -29,21 +29,15 @@ import sqlite3
 import secrets
 import uuid
 import hashlib
-
+import os
 
 
 BASE_DIR = Path(__file__).resolve().parent
 
 load_dotenv(BASE_DIR / ".env")
 
-app = Flask(
-    __name__,
-    static_folder=str(BASE_DIR / "static"),
-    template_folder=str(BASE_DIR / "templates"),
-    static_url_path="/static"
-)
-
-app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
+app = Flask(__name__)
+app.secret_key = os.getenv("FLASK_SECRET_KEY")
 
 # Mengaktifkan login Google
 init_auth(app)

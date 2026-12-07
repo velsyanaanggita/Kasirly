@@ -1283,7 +1283,10 @@
     'top': chart_top | default(none)
 } %}
 
-<div id="chartData" data-json="{{ chart_data | tojson | forceescape }}" hidden></div>
+<div id="chartData" 
+    data-json="{{ chart_data | tojson | forceescape }}" 
+    hidden>
+</div>
 
 <script defer
     src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js">
@@ -1291,119 +1294,6 @@
 
 <script defer
     src="{{ url_for('static', filename='js/app.js', v='4') }}">
-</script>
-
-
-
-<script>
-document.addEventListener("DOMContentLoaded", function () {
-
-    const element = document.getElementById("chartData");
-
-    if (!element || typeof Chart === "undefined") {
-        console.error("Komponen grafik tidak tersedia");
-        return;
-    }
-
-    const data = JSON.parse(element.dataset.json);
-
-    function renderChart(id, type, labels, values, colors) {
-
-        const canvas = document.getElementById(id);
-
-        if (!canvas) return;
-
-        const existing = Chart.getChart(canvas);
-
-        if (existing) {
-            existing.destroy();
-        }
-
-        new Chart(canvas, {
-            type: type,
-
-            data: {
-                labels: labels,
-                datasets: [{
-                    label: "Jumlah",
-                    data: values,
-                    backgroundColor: colors,
-                    borderColor: "#16845b",
-                    borderWidth: 2,
-                    borderRadius: 6,
-                    tension: 0.3,
-                    fill: type === "line"
-                }]
-            },
-
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-
-                plugins: {
-                    legend: {
-                        display: type === "doughnut"
-                    }
-                },
-
-                scales: type === "doughnut" ? {} : {
-                    y: {
-                        beginAtZero: true
-                    }
-                }
-            }
-        });
-    }
-
-    // Grafik penjualan
-    if (data.sales) {
-        renderChart(
-            "salesChart",
-            "line",
-            data.sales.labels,
-            data.sales.revenue,
-            "rgba(22, 132, 91, 0.25)"
-        );
-    }
-
-    // Grafik stok
-    if (data.stock) {
-        renderChart(
-            "stockChart",
-            "bar",
-            data.stock.labels,
-            data.stock.stock,
-            data.stock.stock.map(function (stock) {
-                if (stock === 0) return "#d65151";
-                if (stock <= data.stock.low_limit)
-                    return "#e9a23b";
-                return "#2fa36b";
-            })
-        );
-
-        renderChart(
-            "stockStatusChart",
-            "doughnut",
-            data.stock.status_labels,
-            data.stock.status_values,
-            ["#2fa36b", "#e9a23b", "#d65151"]
-        );
-    }
-
-    // Grafik produk terlaris
-    if (data.top) {
-        renderChart(
-            "topChart",
-            "bar",
-            data.top.labels,
-            data.top.units,
-            "#16845b"
-        );
-    }
-
-    console.log("GRAFIK WARUNGPINTAR BERHASIL DIPROSES");
-
-});
 </script>
 
 </body>

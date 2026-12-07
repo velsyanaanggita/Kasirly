@@ -94,10 +94,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const chartData = document.getElementById("chartData");
 
-    if (!chartData) {
-        console.error("Data grafik tidak ditemukan.");
-        return;
-    }
+    if (!chartData) return;
 
     if (typeof Chart === "undefined") {
         console.error("Chart.js gagal dimuat.");
@@ -109,13 +106,11 @@ document.addEventListener("DOMContentLoaded", function () {
     try {
         data = JSON.parse(chartData.dataset.json);
     } catch (error) {
-        console.error("Data grafik tidak valid:", error);
+        console.error("Data grafik tidak valid.", error);
         return;
     }
 
-    console.log("Data grafik:", data);
-
-    function drawChart(id, type, labels, values, label, colors) {
+    function drawChart(id, type, labels, values, title, colors) {
 
         const canvas = document.getElementById(id);
 
@@ -129,7 +124,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         const textColor = getComputedStyle(
             document.documentElement
-        ).getPropertyValue("--text").trim();
+        ).getPropertyValue("--text").trim() || "#64748b";
 
         new Chart(canvas, {
             type: type,
@@ -137,14 +132,14 @@ document.addEventListener("DOMContentLoaded", function () {
             data: {
                 labels: labels,
                 datasets: [{
-                    label: label,
+                    label: title,
                     data: values,
                     backgroundColor: colors,
                     borderColor: "#16845b",
                     borderWidth: type === "line" ? 3 : 0,
                     borderRadius: 6,
                     tension: 0.35,
-                    pointRadius: 4
+                    fill: type === "line"
                 }]
             },
 
@@ -178,67 +173,70 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    // Grafik omzet penjualan
-    if (data.sales) {
+    function renderAllCharts() {
 
-        drawChart(
-            "salesChart",
-            "line",
-            data.sales.labels,
-            data.sales.revenue,
-            "Omzet Penjualan",
-            "rgba(22, 132, 91, 0.2)"
-        );
-    }
+        if (data.sales) {
+            drawChart(
+                "salesChart",
+                "line",
+                data.sales.labels,
+                data.sales.revenue,
+                "Omzet Penjualan",
+                "rgba(22,132,91,0.2)"
+            );
+        }
 
-    // Grafik persediaan
-    if (data.stock) {
+        if (data.stock) {
 
-        const stockColors = data.stock.stock.map(
-            function (stock) {
-
+            const colors = data.stock.stock.map(stock => {
                 if (stock === 0) return "#d65151";
-
                 if (stock <= data.stock.low_limit)
                     return "#e9a23b";
-
                 return "#2fa36b";
-            }
-        );
+            });
 
-        drawChart(
-            "stockChart",
-            "bar",
-            data.stock.labels,
-            data.stock.stock,
-            "Jumlah Persediaan",
-            stockColors
-        );
+            drawChart(
+                "stockChart",
+                "bar",
+                data.stock.labels,
+                data.stock.stock,
+                "Jumlah Persediaan",
+                colors
+            );
 
-        drawChart(
-            "stockStatusChart",
-            "doughnut",
-            data.stock.status_labels,
-            data.stock.status_values,
-            "Status Persediaan",
-            ["#2fa36b", "#e9a23b", "#d65151"]
-        );
+            drawChart(
+                "stockStatusChart",
+                "doughnut",
+                data.stock.status_labels,
+                data.stock.status_values,
+                "Status Persediaan",
+                ["#2fa36b", "#e9a23b", "#d65151"]
+            );
+        }
+
+        if (data.top) {
+            drawChart(
+                "topChart",
+                "bar",
+                data.top.labels,
+                data.top.units,
+                "Unit Terjual",
+                "#16845b"
+            );
+        }
     }
 
-    // Grafik produk terlaris
-    if (data.top) {
+    renderAllCharts();
 
-        drawChart(
-            "topChart",
-            "bar",
-            data.top.labels,
-            data.top.units,
-            "Unit Terjual",
-            "#16845b"
-        );
-    }
+    const observer = new MutationObserver(renderAllCharts);
+
+    observer.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ["data-theme"]
+    });
 
 });
+
 
 
 // ==========================================
