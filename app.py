@@ -375,3 +375,47 @@ class Inventory:
             return conn.execute(
                 f"SELECT * FROM {table} ORDER BY id DESC"
             ).fetchall()
+
+    # ------------------------------------------
+    # DATA GRAFIK
+    # ------------------------------------------
+
+    # Penjualan per hari selama N hari terakhir
+    def daily_sales(self, days=7):
+
+        with self.connect() as conn:
+
+            rows = conn.execute("""
+                SELECT date(created) AS day,
+                       COALESCE(SUM(total), 0) AS revenue,
+                       COUNT(*) AS transactions,
+                       COALESCE(SUM(qty), 0) AS units
+                FROM sales
+                WHERE date(created) >=
+                      date('now', 'localtime', ?)
+                GROUP BY day
+            """, (f"-{days - 1} days",)).fetchall()
+
+        by_day = {row["day"]: row for row in rows}
+        today = date.today()
+
+        result = {
+            "labels": [],
+            "revenue": [],
+            "transactions": [],
+            "units": []
+        }
+
+        for offset in range(days - 1, -1, -1):
+
+            day = today - timedelta(days=offset)
+            row = by_day.get(day.isoformat())
+
+            result["labels"].append(day.strftime("%d/%m"))
+            result["revenue"].append(row["revenue"] if row else 0)
+            result["transactions"].append(
+                row["transactions"] if row else 0
+            )
+            result["units"].append(row["units"] if row else 0)
+
+        return result
