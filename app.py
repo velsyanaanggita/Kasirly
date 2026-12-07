@@ -334,7 +334,7 @@ class Inventory:
                     total
                 ))
 
-     # Menghitung data dashboard
+    # Menghitung data dashboard
     # Menghitung data dashboard
     def summary(self):
 
@@ -592,3 +592,244 @@ def rupiah(value):
 def globals_for_templates():
 
     return {"low_stock": LOW_STOCK}
+
+
+# ==========================================
+# HALAMAN DASHBOARD
+# ==========================================
+
+@app.route("/")
+def home():
+
+    return render_template(
+        "index.html",
+        page="Dashboard",
+        summary=inventory.summary(),
+        products=inventory.products(),
+        sales=inventory.history("sales")[:5],
+        chart_sales=inventory.daily_sales(7),
+        chart_stock=inventory.stock_distribution()
+    )
+
+
+# ==========================================
+# HALAMAN PRODUK
+# ==========================================
+
+@app.route("/produk", methods=["GET", "POST"])
+def produk():
+
+    if request.method == "POST":
+
+        new_image = None
+
+        try:
+
+            action = request.form.get("action", "add")
+
+            if action == "delete":
+
+                product_id = int(request.form["id"])
+
+                inventory.remove(product_id)
+
+                flash("Produk berhasil diarsipkan.", "ok")
+            
+            elif action == "edit":
+
+                product_id = int(request.form["id"])
+                product = inventory.get(product_id)
+
+                if product is None:
+                    raise ValueError("Produk tidak ditemukan.")
+
+                inventory.edit(
+                    product_id,
+                    request.form["name"].strip(),
+                    int(request.form["price"])
+                )
+
+                new_image = save_image(request.files.get("image"))
+
+                if new_image:
+                    inventory.set_image(product_id, new_image)
+                    delete_image(product["image"])
+
+                elif request.form.get("remove_image"):
+                    inventory.set_image(product_id, None)
+                    delete_image(product["image"])
+
+                new_image = None
+                flash("Produk berhasil diedit.", "ok")
+
+            else:
+
+                new_image = save_image(request.files.get("image"))
+
+                inventory.add(
+                    request.form["name"].strip(),
+                    int(request.form["price"]),
+                    int(request.form["stock"]),
+                    new_image
+                )
+
+                new_image = None
+                flash("Produk berhasil ditambahkan.", "ok")
+
+        except sqlite3.IntegrityError:
+
+            delete_image(new_image)
+
+            flash(
+                "Produk memiliki riwayat transaksi "
+                "atau data tidak valid.",
+                "error"
+            )
+
+        except (ValueError, KeyError) as error:
+
+            delete_image(new_image)
+
+            flash(str(error), "error")
+
+        return redirect(url_for("produk"))
+
+    return render_template(
+        "index.html",
+        page="Produk",
+        products=inventory.products()
+    )
+
+
+# ==========================================
+# HALAMAN KASIR
+# ==========================================
+
+@app.route("/kasir", methods=["GET", "POST"])
+def kasir():
+
+    if request.method == "POST":
+
+        try:
+
+            product_id = int(request.form["id"])
+            qty = int(request.form["qty"])
+
+            if qty <= 0:
+                raise ValueError(
+                    "Jumlah pembelian harus positif."
+                )
+
+            inventory.change(
+                product_id,
+                -qty,
+                "Penjualan",
+                sale=True
+            )
+
+            flash("Transaksi berhasil disimpan!", "ok")
+
+        except (ValueError, KeyError) as error:
+
+            flash(str(error), "error")
+
+        return redirect(url_for("kasir"))
+
+    return render_template(
+        "index.html",
+        page="Kasir",
+        products=inventory.products(),
+        sales=inventory.history("sales")
+    )
+
+
+# ==========================================
+# HALAMAN STOK
+# ==========================================
+
+@app.route("/stok", methods=["GET", "POST"])
+def stok():
+
+    if request.method == "POST":
+
+        try:
+
+            product_id = int(request.form["id"])
+            qty = int(request.form["qty"])
+            direction = request.form["direction"]
+
+            if qty <= 0:
+                raise ValueError(
+                    "Jumlah harus lebih dari nol."
+                )
+
+            if direction == "in":
+
+                inventory.change(
+                    product_id,
+                    qty,
+                    "Stok masuk"
+                )
+
+            elif direction == "out":
+
+                inventory.change(
+                    product_id,
+                    -qty,
+                    "Stok keluar"
+                )
+
+            else:
+                raise ValueError("Jenis stok tidak valid.")
+
+            flash("Stok berhasil diperbarui.", "ok")
+
+        except (ValueError, KeyError) as error:
+
+            flash(str(error), "error")
+
+        return redirect(url_for("stok"))
+
+    return render_template(
+        "index.html",
+        page="Stok",
+        products=inventory.products(),
+        movements=inventory.history("movements"),
+        chart_stock=inventory.stock_distribution()
+    )
+
+
+# ==========================================
+# HALAMAN LAPORAN
+# ==========================================
+
+@app.route("/laporan")
+def laporan():
+
+    sales = inventory.history("sales")
+
+    total = sum(sale["total"] for sale in sales)
+    units = sum(sale["qty"] for sale in sales)
+
+    return render_template(
+        "index.html",
+        page="Laporan",
+        sales=sales,
+        total=total,
+        units=units,
+        chart_sales=inventory.daily_sales(30),
+        chart_top=inventory.top_products(5)
+    )
+
+
+# ==========================================
+# MENJALANKAN WEBSITE
+# ==========================================
+
+if __name__ == "__main__":
+
+    app.run(
+        host="127.0.0.1",
+        port=5000,
+        debug=False
+    )
