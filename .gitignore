@@ -1,13 +1,32 @@
-# Python virtual environment
+# Virtual environment
 .venv/
 venv/
 
 # Python cache
 __pycache__/
 *.pyc
+*.pyo
 
 # Environment variables
 .env
+.env.*
+!.env.example
 
-# Editor files
+# Database
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Private user data
+private_data/
+static/uploads/
+
+# Editor
 .vscode/
+
+# System files
+.DS_Store
+Thumbs.db

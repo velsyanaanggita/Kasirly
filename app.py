@@ -38,11 +38,6 @@ load_dotenv(BASE_DIR / ".env")
 
 app = Flask(__name__)
 
-#Halaman utama website
-@app.route("/")
-def home():
-    return render_template("index.html")
-
 # Mengaktifkan login Google
 init_auth(app)
 
@@ -236,13 +231,13 @@ class Inventory:
         with self.connect() as conn:
 
             result = conn.execute("""
-            UPDATE products
-            SET name = ?, price = ?
-            WHERE id = ? AND active = 1
-        """, (name, price, product_id))
+                UPDATE products
+                SET name = ?, price = ?
+                WHERE id = ? AND active = 1
+            """, (name, price, product_id))
 
-        if result.rowcount == 0:
-            raise ValueError("Produk tidak ditemukan.")
+            if result.rowcount == 0:
+                raise ValueError("Produk tidak ditemukan.")
         
     # Mengganti foto produk
     # Mengganti foto produk
@@ -575,7 +570,7 @@ def file_too_large(error):
 
     flash("Ukuran foto maksimal 2 MB.", "error")
 
-    return redirect(request.referrer or url_for("produk"))
+    return redirect(url_for("produk"))
 
 
 # ==========================================
