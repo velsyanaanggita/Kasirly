@@ -225,3 +225,153 @@ class Inventory:
                     stock,
                     "Stok awal"
                 ))
+
+     # Mengedit produk
+    # Mengedit produk
+    def edit(self, product_id, name, price):
+
+        if not name or price < 0:
+            raise ValueError("Data produk tidak valid.")
+
+        with self.connect() as conn:
+
+            result = conn.execute("""
+            UPDATE products
+            SET name = ?, price = ?
+            WHERE id = ? AND active = 1
+        """, (name, price, product_id))
+
+        if result.rowcount == 0:
+            raise ValueError("Produk tidak ditemukan.")
+        
+    # Mengganti foto produk
+    # Mengganti foto produk
+    def set_image(self, product_id, image):
+
+        with self.connect() as conn:
+            conn.execute(
+            """
+            UPDATE products
+            SET image = ?
+            WHERE id = ? AND active = 1
+            """,
+            (image, product_id)
+        )
+
+    # Menghapus produk
+    # Menghapus produk
+# Mengarsipkan produk (Soft Delete)
+    def remove(self, product_id):
+
+        with self.connect() as conn:
+
+            result = conn.execute("""
+            UPDATE products
+            SET active = 0
+            WHERE id = ? AND active = 1
+        """, (product_id,))
+
+        if result.rowcount == 0:
+            raise ValueError("Produk tidak ditemukan.")
+        
+    # Mengatur stok masuk, keluar, dan penjualan
+    def change(self, product_id, qty, reason, sale=False):
+
+        if qty == 0:
+            raise ValueError("Jumlah tidak boleh nol.")
+
+        if sale and qty >= 0:
+            raise ValueError("Jumlah penjualan tidak valid.")
+
+        with self.connect() as conn:
+
+            conn.execute("BEGIN IMMEDIATE")
+
+            product = conn.execute("""
+    SELECT * FROM products
+    WHERE id = ? AND active = 1
+""", (product_id,)).fetchone()
+
+            if product is None:
+                raise ValueError("Produk tidak ditemukan.")
+
+            new_stock = product["stock"] + qty
+
+            if new_stock < 0:
+                raise ValueError("Stok tidak mencukupi!")
+
+            conn.execute("""
+                UPDATE products
+                SET stock = ?
+                WHERE id = ?
+            """, (new_stock, product_id))
+
+            conn.execute("""
+                INSERT INTO movements
+                (product_id, name, qty, reason)
+                VALUES (?, ?, ?, ?)
+            """, (
+                product_id,
+                product["name"],
+                qty,
+                reason
+            ))
+
+            # Jika merupakan transaksi penjualan
+            if sale:
+
+                quantity = -qty
+                total = quantity * product["price"]
+
+                conn.execute("""
+                    INSERT INTO sales
+                    (product_id, name, qty, total)
+                    VALUES (?, ?, ?, ?)
+                """, (
+                    product_id,
+                    product["name"],
+                    quantity,
+                    total
+                ))
+
+     # Menghitung data dashboard
+    # Menghitung data dashboard
+    def summary(self):
+
+        with self.connect() as conn:
+
+            return conn.execute("""
+            SELECT
+
+            (SELECT COUNT(*) FROM products
+            WHERE active = 1)
+            AS products,
+
+            (SELECT COUNT(*) FROM products
+            WHERE stock <= ? AND active = 1)
+            AS low,
+
+            (SELECT COUNT(*) FROM sales
+            WHERE date(created) =
+            date('now', 'localtime'))
+            AS transactions,
+
+            (SELECT COALESCE(SUM(total), 0)
+            FROM sales
+            WHERE date(created) =
+            date('now', 'localtime'))
+            AS revenue
+
+        """, (LOW_STOCK,)).fetchone()
+
+    # Menampilkan riwayat
+    def history(self, table):
+
+        if table not in ("sales", "movements"):
+            raise ValueError("Tabel tidak valid.")
+
+        with self.connect() as conn:
+
+            return conn.execute(
+                f"SELECT * FROM {table} ORDER BY id DESC"
+            ).fetchall()
