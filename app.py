@@ -419,3 +419,54 @@ class Inventory:
             result["units"].append(row["units"] if row else 0)
 
         return result
+
+    # Produk terlaris
+    def top_products(self, limit=5):
+
+        with self.connect() as conn:
+
+            rows = conn.execute("""
+                SELECT name,
+                       SUM(qty) AS units,
+                       SUM(total) AS revenue
+                FROM sales
+                GROUP BY product_id, name
+                ORDER BY units DESC
+                LIMIT ?
+            """, (limit,)).fetchall()
+
+        return {
+            "labels": [row["name"] for row in rows],
+            "units": [row["units"] for row in rows],
+            "revenue": [row["revenue"] for row in rows]
+        }
+
+    # Distribusi persediaan barang
+    def stock_distribution(self):
+
+        products = self.products()
+
+        status = {"Tersedia": 0, "Menipis": 0, "Habis": 0}
+
+        for product in products:
+
+            if product["stock"] == 0:
+                status["Habis"] += 1
+            elif product["stock"] <= LOW_STOCK:
+                status["Menipis"] += 1
+            else:
+                status["Tersedia"] += 1
+
+        ordered = sorted(
+            products,
+            key=lambda p: p["stock"],
+            reverse=True
+        )
+
+        return {
+            "labels": [p["name"] for p in ordered],
+            "stock": [p["stock"] for p in ordered],
+            "status_labels": list(status.keys()),
+            "status_values": list(status.values()),
+            "low_limit": LOW_STOCK
+        }
