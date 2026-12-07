@@ -1,0 +1,194 @@
+
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0">
+
+    <title>Login | WarungPintar</title>
+
+    <link rel="stylesheet"
+        href="{{ url_for('static', filename='css/style.css') }}">
+
+</head>
+
+<body class="login-page">
+
+    <div class="login-container">
+
+        <!-- BAGIAN KIRI -->
+
+        <section class="login-banner">
+
+            <div class="login-brand">
+
+                <img
+                    src="{{ url_for('static', filename='img/Logo.jpeg') }}"
+                    alt="WarungPintar">
+
+                <div>
+                    <h2>WarungPintar.</h2>
+                    <small>Smart Store Management</small>
+                </div>
+
+            </div>
+
+
+            <div class="login-illustration">
+
+                <svg viewBox="0 0 200 170"
+                    aria-hidden="true">
+
+                    <rect
+                        x="35" y="70"
+                        width="130" height="90"
+                        rx="8"
+                        fill="#b2ecc4"/>
+
+                    <path
+                        d="M20 70 L40 30 H160 L180 70 Z"
+                        fill="#ffffff"/>
+
+                    <rect
+                        x="48" y="100"
+                        width="40" height="60"
+                        rx="4"
+                        fill="#174c37"/>
+
+                    <rect
+                        x="105" y="100"
+                        width="45" height="35"
+                        rx="4"
+                        fill="#174c37"/>
+
+                    <path
+                        d="M110 125 L120 115 L130 120 L145 105"
+                        fill="none"
+                        stroke="#b2ecc4"
+                        stroke-width="4"/>
+
+                </svg>
+
+            </div>
+
+
+            <div class="login-banner-text">
+
+                <h1>
+                    Kelola warung Anda.
+                    <br>
+                    Aman dan praktis.
+                </h1>
+
+                <p>
+                    Kelola produk, persediaan,
+                    transaksi, dan laporan bisnis
+                    dalam satu platform pribadi.
+                </p>
+
+            </div>
+
+        </section>
+
+
+        <!-- BAGIAN KANAN -->
+
+        <section class="login-content">
+
+            <span class="login-eyebrow">
+                WELCOME TO WARUNGPINTAR
+            </span>
+
+            <h1>Masuk ke akun Anda</h1>
+
+            <p>
+                Gunakan akun Google untuk
+                mengakses dashboard warung Anda.
+            </p>
+
+
+            {% for category, message in
+                get_flashed_messages(with_categories=true) %}
+
+                <div class="alert {{ category }}">
+                    {{ message }}
+                </div>
+
+            {% endfor %}
+
+
+            <a class="google-login"
+                href="{{ url_for('auth.google_login') }}">
+
+                <svg width="24"
+                    height="24"
+                    viewBox="0 0 48 48"
+                    aria-hidden="true">
+
+                    <path fill="#EA4335"
+                        d="M24 9.5c3.54 0 6.71 1.22
+                        9.2 3.6l6.85-6.85C35.9
+                        2.38 30.47 0 24 0 14.62
+                        0 6.51 5.38 2.56 13.22
+                        l7.98 6.19C12.43
+                        13.72 17.74 9.5 24 9.5z"/>
+
+                    <path fill="#4285F4"
+                        d="M46.98 24.55c0-1.57
+                        -.15-3.09-.38-4.55H24v9.02
+                        h12.94c-.58 2.96-2.22
+                        5.48-4.74 7.18l7.73
+                        6C44.44 38.04 46.98
+                        31.88 46.98 24.55z"/>
+
+                    <path fill="#FBBC05"
+                        d="M10.53 28.59a14.4
+                        14.4 0 0 1 0-9.18L2.56
+                        13.22a24 24 0 0 0
+                        0 21.56l7.97-6.19z"/>
+
+                    <path fill="#34A853"
+                        d="M24 48c6.48 0 11.93
+                        -2.13 15.91-5.8l-7.73
+                        -6c-2.15 1.45-4.92
+                        2.3-8.18 2.3-6.26
+                        0-11.57-4.22-13.47
+                        -9.91l-7.98 6.19C6.51
+                        42.62 14.62 48 24 48z"/>
+
+                </svg>
+
+                Masuk dengan Google
+
+            </a>
+
+
+            <div class="login-security">
+
+                <strong>
+                    🔒 Privasi data warung
+                </strong>
+
+                <p>
+                    Data produk dan transaksi
+                    hanya tersedia bagi akun
+                    yang memiliki akses.
+                </p>
+
+            </div>
+
+            <footer>
+                &copy; 2026 WarungPintar.
+            </footer>
+
+        </section>
+
+    </div>
+
+</body>
+
+</html>
