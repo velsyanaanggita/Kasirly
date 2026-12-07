@@ -470,3 +470,89 @@ class Inventory:
             "status_values": list(status.values()),
             "low_limit": LOW_STOCK
         }
+
+# ==========================================
+# MEMBUAT OBJECT INVENTORY
+# ==========================================
+
+
+# ==========================================
+# INVENTORY SETIAP PENGGUNA
+# ==========================================
+
+def get_inventory():
+
+    if "inventory" not in g:
+
+        database = (
+            get_user_folder() / "kasirly.db"
+        )
+
+        g.inventory = Inventory(database)
+
+        g.inventory.init()
+
+    return g.inventory
+
+
+inventory = LocalProxy(get_inventory)
+
+# ==========================================
+# UPLOAD FOTO PRODUK
+# ==========================================
+
+# Tanda awal (magic bytes) file gambar yang diizinkan
+IMAGE_SIGNATURES = (
+    b"\x89PNG\r\n\x1a\n",
+    b"\xff\xd8\xff",
+    b"GIF87a",
+    b"GIF89a",
+)
+
+def is_image(header):
+
+    if header.startswith(IMAGE_SIGNATURES):
+        return True
+
+    return header[:4] == b"RIFF" and header[8:12] == b"WEBP"
+
+
+def save_image(file):
+    """Menyimpan foto dan mengembalikan nama filenya."""
+
+    if file is None or file.filename == "":
+        return None
+
+    ext = (
+        file.filename.rsplit(".", 1)[-1].lower()
+        if "." in file.filename else ""
+    )
+
+    if ext not in ALLOWED_EXTENSIONS:
+        raise ValueError(
+            "Format foto harus PNG, JPG, WEBP, atau GIF."
+        )
+
+    header = file.stream.read(12)
+    file.stream.seek(0)
+
+    if not is_image(header):
+        raise ValueError("File yang diunggah bukan gambar.")
+
+    filename = f"{uuid.uuid4().hex}.{ext}"
+    file.save(get_upload_folder() / filename)
+
+    return filename
+    
+def delete_image(filename):
+
+    if not filename:
+        return
+
+    folder = get_upload_folder().resolve()
+
+    path = (folder / filename).resolve()
+
+    if path.parent == folder and path.is_file():
+
+        path.unlink()
