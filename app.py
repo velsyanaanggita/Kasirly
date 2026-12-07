@@ -592,21 +592,3 @@ def rupiah(value):
 def globals_for_templates():
 
     return {"low_stock": LOW_STOCK}
-
-
-# ==========================================
-# HALAMAN DASHBOARD
-# ==========================================
-
-@app.route("/")
-def home():
-
-    return render_template(
-        "index.html",
-        page="Dashboard",
-        summary=inventory.summary(),
-        products=inventory.products(),
-        sales=inventory.history("sales")[:5],
-        chart_sales=inventory.daily_sales(7),
-        chart_stock=inventory.stock_distribution()
-    )
