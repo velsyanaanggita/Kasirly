@@ -56,4 +56,51 @@ PRIVATE_DIR.mkdir(
     parents=True,
     exist_ok=True
 )
-    
+
+# ==========================================
+# FOLDER DATA PRIBADI PENGGUNA
+# ==========================================
+
+def get_user_folder():
+
+    user = session.get("user")
+
+    if not user:
+        abort(401)
+
+    google_id = str(user["id"])
+
+    folder_name = hashlib.sha256(
+        google_id.encode("utf-8")
+    ).hexdigest()
+
+    user_folder = PRIVATE_DIR / folder_name
+
+    user_folder.mkdir(
+        parents=True,
+        exist_ok=True
+    )
+
+    return user_folder
+
+
+# ==========================================
+# FOLDER FOTO PRIBADI
+# ==========================================
+
+def get_upload_folder():
+
+    folder = get_user_folder() / "uploads"
+
+    folder.mkdir(
+        parents=True,
+        exist_ok=True
+    )
+
+    return folder
+
+
+ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "webp", "gif"}
+app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024  # maksimal 2 MB
+
+LOW_STOCK = 5
