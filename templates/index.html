@@ -1,76 +1,1293 @@
 <!DOCTYPE html>
 <html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Dashboard | WarungPintar</title>
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0">
+
+    <title>{{ page }} | WarungPintar</title>
+
+    <!-- Terapkan tema sebelum halaman tampil (mencegah kedipan) -->
+    <script>
+        (function () {
+            var theme = "light";
+            try {
+                theme = localStorage.getItem("wp-theme") ||
+                    (window.matchMedia("(prefers-color-scheme: dark)").matches
+                        ? "dark" : "light");
+            } catch (e) {}
+            document.documentElement.setAttribute("data-theme", theme);
+        })();
+    </script>
+
+    <link rel="icon" type="image/svg+xml"
+        href="{{ url_for('static', filename='img/logo.svg') }}">
 
     <link rel="stylesheet"
-    href="{{ url_for('static', filename='css/style.css') }}">
+        href="{{ url_for('static', filename='css/style.css') }}">
+
+    <!-- Font -->
+    <link rel="preconnect"
+        href="https://fonts.googleapis.com">
+
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+
 </head>
 
 <body>
 
-    <div class="dashboard">
+<!-- ================= MACRO ================= -->
 
-        <!-- SIDEBAR -->
-        <aside class="sidebar">
+{# Foto produk; jika belum ada foto, tampilkan inisial berwarna #}
+{% macro product_thumb(product, size='sm') %}
+    {% if product.image %}
+        <img class="thumb thumb-{{ size }}"
+            src="{{ url_for('private_image', filename=product.image) }}"
+            alt="Foto {{ product.name }}"
+            loading="lazy">
+    {% else %}
+        <span class="thumb thumb-{{ size }} thumb-empty hue-{{ product.id % 8 }}"
+            aria-hidden="true">
+            {{ product.name[:1] | upper }}
+        </span>
+    {% endif %}
+{% endmacro %}
 
-            <div class="logo">
-                WarungPintar.
+{# Ilustrasi untuk tampilan kosong #}
+{% macro empty_state(message, hint='') %}
+    <div class="empty-state">
+        <svg viewBox="0 0 160 110" aria-hidden="true">
+            <ellipse cx="80" cy="100" rx="58" ry="6" class="il-shadow"/>
+            <path d="M34 44 L80 26 L126 44 L80 62 Z" class="il-top"/>
+            <path d="M34 44 V84 L80 102 V62 Z" class="il-left"/>
+            <path d="M126 44 V84 L80 102 V62 Z" class="il-right"/>
+            <path d="M57 35 L103 53 V66 L95 63 V56 L49 38 Z" class="il-tape"/>
+            <circle cx="132" cy="20" r="4" class="il-dot"/>
+            <circle cx="22" cy="30" r="3" class="il-dot"/>
+            <path d="M140 52 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2 l5 -2 Z" class="il-dot"/>
+        </svg>
+        <strong>{{ message }}</strong>
+        {% if hint %}<span>{{ hint }}</span>{% endif %}
+    </div>
+{% endmacro %}
+
+<!-- TEMPLATE TABEL PENJUALAN -->
+
+{% macro sales_table(sales) %}
+
+<div class="tablewrap">
+
+    <table>
+
+        <thead>
+            <tr>
+                <th>Waktu</th>
+                <th>Produk</th>
+                <th>Jumlah</th>
+                <th>Total</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+            {% for sale in sales %}
+
+            <tr>
+                <td>{{ sale.created }}</td>
+                <td>{{ sale.name }}</td>
+                <td>{{ sale.qty }}</td>
+                <td>{{ sale.total | rupiah }}</td>
+            </tr>
+
+            {% else %}
+
+            <tr>
+                <td colspan="4">
+                    {{ empty_state('Belum ada transaksi penjualan.',
+                        'Transaksi dari halaman Kasir akan muncul di sini.') }}
+                </td>
+            </tr>
+
+            {% endfor %}
+
+        </tbody>
+
+    </table>
+
+</div>
+
+{% endmacro %}
+
+
+<!-- TEMPLATE PILIH PRODUK -->
+
+{% macro product_select(products) %}
+
+<label>
+
+    Pilih Produk
+
+    <select name="id" id="productSelect" required>
+
+        <option value="">Pilih produk</option>
+
+        {% for product in products %}
+
+        <option value="{{ product.id }}">
+
+            {{ product.name }} -
+            {{ product.price | rupiah }}
+            (Stok: {{ product.stock }})
+
+        </option>
+
+        {% endfor %}
+
+    </select>
+
+</label>
+
+{% endmacro %}
+
+
+<div class="layout">
+
+    <!-- ================= SIDEBAR ================= -->
+
+    <aside class="sidebar">
+
+        <a href="{{ url_for('home') }}" class="brand">
+
+            <img class="brand-logo"
+                src="{{ url_for('static', filename='img/Logo.jpeg') }}"
+                alt="Logo WarungPintar">
+
+            <div>
+                WarungPintar<span class="brand-dot">.</span>
+                <small>Smart Store Management</small>
             </div>
 
-            <nav>
-                <a href="/" class="active">Dashboard</a>
-                <a href="#">Produk</a>
-                <a href="#">Kasir</a>
-                <a href="#">Stok</a>
-                <a href="#">Laporan</a>
-            </nav>
+        </a>
 
-        </aside>
+        <div class="menu-label">MAIN MENU</div>
 
-        <!-- MAIN CONTENT -->
-        <main class="main-content">
+        <nav>
 
-            <h1 class="page-title">
-                Dashboard
-            </h1>
+            {% set icons = {
+                'Dashboard': '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+                'Produk': '<path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/>',
+                'Kasir': '<rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V5h10v6"/><path d="M10 8h4"/><path d="M7 16h2M11 16h2M15 16h2"/>',
+                'Stok': '<path d="M7 4L3 8l4 4"/><path d="M3 8h14"/><path d="M17 20l4-4-4-4"/><path d="M21 16H7"/>',
+                'Laporan': '<path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/>'
+            } %}
 
-            <p class="page-description">
-                Selamat datang kembali di WarungPintar!
-            </p>
-            <div class="summary-cards">
+            {% for label, endpoint in [
+                ('Dashboard', 'home'),
+                ('Produk', 'produk'),
+                ('Kasir', 'kasir'),
+                ('Stok', 'stok'),
+                ('Laporan', 'laporan')
+            ] %}
 
-                <div class="card">
-                    <h3>Total Penjualan</h3>
-                    <h2>Rp2.450.000</h2>
-                    <p>Penjualan hari ini</p>
+            <a href="{{ url_for(endpoint) }}"
+                class="{{ 'active' if page == label else '' }}">
+
+                <svg class="nav-icon" viewBox="0 0 24 24"
+                    aria-hidden="true">{{ icons[label] | safe }}</svg>
+
+                {{ label }}
+
+            </a>
+
+            {% endfor %}
+
+        </nav>
+
+        <div class="sidebar-footer">
+
+            <!-- Ilustrasi kecil warung -->
+            <svg class="sidebar-illustration" viewBox="0 0 200 90"
+                aria-hidden="true">
+                <path d="M30 34 L40 14 H160 L170 34 Z" fill="#7ef2a9" opacity=".9"/>
+                <path d="M30 34 a10 10 0 0 0 20 0 a10 10 0 0 0 20 0 a10 10 0 0 0 20 0 a10 10 0 0 0 20 0 a10 10 0 0 0 20 0 a10 10 0 0 0 20 0 a10 10 0 0 0 20 0 Z" fill="#ffffff" opacity=".9"/>
+                <rect x="38" y="44" width="124" height="42" rx="5" fill="#ffffff" opacity=".08"/>
+                <rect x="48" y="52" width="40" height="34" rx="3" fill="#ffffff" opacity=".12"/>
+                <rect x="100" y="52" width="52" height="22" rx="3" fill="#ffffff" opacity=".12"/>
+                <path d="M106 68 L118 60 L128 64 L146 55" fill="none" stroke="#7ef2a9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+
+            <div class="status">
+                <span class="status-dot"></span>
+                Sistem Aktif
+            </div>
+
+            <p>Kelola toko dengan lebih mudah.</p>
+
+            <small>WarungPintar v1.1</small>
+
+        </div>
+
+    </aside>
+
+
+    <!-- ================= MAIN CONTENT ================= -->
+
+    <main class="main-content">
+
+        <header class="topbar">
+
+            <div>
+
+                <div class="eyebrow">
+                    WARUNGPINTAR / {{ page | upper }}
                 </div>
 
-                <div class="card">
-                    <h3>Transaksi</h3>
-                    <h2>48</h2>
-                    <p>Transaksi hari ini</p>
-                </div>
-
-                <div class="card">
-                    <h3>Total Produk</h3>
-                    <h2>125</h2>
-                    <p>Produk terdaftar</p>
-                </div>
-
-                <div class="card">
-                    <h3>Stok Menipis</h3>
-                    <h2>8</h2>
-                    <p>Produk perlu di-restock</p>
-                </div>
+                <h1>{{ page }}</h1>
 
             </div>
-        </main>
+
+            <div class="topbar-actions">
+
+                <button type="button"
+                    class="theme-toggle"
+                    id="themeToggle"
+                    aria-label="Ganti mode gelap/terang"
+                    title="Ganti mode gelap/terang">
+
+                    <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>
+                    </svg>
+
+                    <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+                        <circle cx="12" cy="12" r="4"/>
+                        <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
+                    </svg>
+
+                </button>
+
+                
+<details class="account-menu">
+
+    <summary class="profile">
+
+        <div class="avatar">
+
+            {% if session.user.picture %}
+
+                <img
+                    src="{{ session.user.picture }}"
+                    class="google-avatar"
+                    alt="Foto Profil"
+                    referrerpolicy="no-referrer">
+
+            {% else %}
+
+                {{ session.user.name[:1] | upper }}
+
+            {% endif %}
+
+        </div>
+
+        <div>
+
+            <strong>
+                {{ session.user.name }}
+            </strong>
+
+            <small>
+                Pemilik Warung
+            </small>
+
+        </div>
+
+        <span class="profile-arrow">⌄</span>
+
+    </summary>
+
+
+    <div class="account-dropdown">
+
+        <div class="account-info">
+
+            <strong>
+                {{ session.user.name }}
+            </strong>
+
+            <small>
+                {{ session.user.email }}
+            </small>
+
+        </div>
+
+        <hr>
+
+        <p class="account-status">
+            ✓ Terhubung dengan Google
+        </p>
+
+        <form
+            action="{{ url_for('auth.logout') }}"
+            method="POST">
+
+            <input type="hidden"
+                name="csrf_token"
+                value="{{ csrf_token() }}">
+
+            <button type="submit"
+                class="logout-button">
+
+                Keluar dari akun
+
+            </button>
+
+        </form>
 
     </div>
 
+</details>
+
+
+            </div>
+
+        </header>
+
+
+        <!-- NOTIFIKASI -->
+
+        {% for category, message in
+            get_flashed_messages(with_categories=true) %}
+
+            <div class="alert {{ category }}">
+                {{ message }}
+            </div>
+
+        {% endfor %}
+
+
+        <!-- ================= DASHBOARD ================= -->
+
+        {% if page == 'Dashboard' %}
+
+        <section class="hero">
+
+            <div class="hero-content">
+
+                <span class="hero-label">
+                    SMART BUSINESS SOLUTION
+                </span>
+
+                <h2>
+                    Selamat datang di WarungPintar!
+                </h2>
+
+                <p>
+                    Pantau penjualan, kelola produk, dan
+                    optimalkan persediaan toko Anda
+                    dalam satu platform.
+                </p>
+
+                <a href="{{ url_for('produk') }}"
+                    class="button light">
+
+                    Kelola Produk &rarr;
+
+                </a>
+
+            </div>
+
+            <div class="hero-decoration">
+
+                <div class="circle circle-one"></div>
+                <div class="circle circle-two"></div>
+
+            </div>
+
+            <img class="hero-illustration"
+                src="{{ url_for('static', filename='img/hero-warung.svg') }}"
+                alt="">
+
+        </section>
+
+
+        <div class="section-heading">
+
+            <h2>Ringkasan Bisnis</h2>
+
+            <span>Overview</span>
+
+        </div>
+
+
+        <section class="cards">
+
+            <article class="stat-card">
+
+                <div class="stat-icon green">Rp</div>
+
+                <span>Total Penjualan</span>
+
+                <strong>
+                    {{ summary.revenue | rupiah }}
+                </strong>
+
+                <small>Penjualan hari ini</small>
+
+            </article>
+
+
+            <article class="stat-card">
+
+                <div class="stat-icon blue">↗</div>
+
+                <span>Transaksi</span>
+
+                <strong>{{ summary.transactions }}</strong>
+
+                <small>Transaksi hari ini</small>
+
+            </article>
+
+
+            <article class="stat-card">
+
+                <div class="stat-icon purple">▤</div>
+
+                <span>Total Produk</span>
+
+                <strong>{{ summary.products }}</strong>
+
+                <small>Produk terdaftar</small>
+
+            </article>
+
+
+            <article class="stat-card">
+
+                <div class="stat-icon orange">!</div>
+
+                <span>Stok Menipis</span>
+
+                <strong>{{ summary.low }}</strong>
+
+                <small>Stok maksimal {{ low_stock }} unit</small>
+
+            </article>
+
+        </section>
+
+
+        <!-- GRAFIK -->
+
+        <div class="split">
+
+            <section class="panel">
+
+                <div class="section-heading">
+
+                    <h2>Grafik Penjualan</h2>
+
+                    <span>7 hari terakhir</span>
+
+                </div>
+
+                <div class="chart-box">
+                    <canvas id="salesChart"
+                        aria-label="Grafik omzet 7 hari terakhir"></canvas>
+                </div>
+
+            </section>
+
+
+            <section class="panel">
+
+                <div class="section-heading">
+
+                    <h2>Status Persediaan</h2>
+
+                    <a href="{{ url_for('stok') }}">Detail</a>
+
+                </div>
+
+                {% if chart_stock.labels %}
+
+                <div class="chart-box chart-box-doughnut">
+                    <canvas id="stockStatusChart"
+                        aria-label="Distribusi status persediaan"></canvas>
+                </div>
+
+                {% else %}
+
+                {{ empty_state('Belum ada produk.') }}
+
+                {% endif %}
+
+            </section>
+
+        </div>
+
+
+        <div class="split">
+
+            <section class="panel">
+
+                <div class="section-heading">
+
+                    <h2>Penjualan Terbaru</h2>
+
+                    <a href="{{ url_for('laporan') }}">
+                        Lihat semua
+                    </a>
+
+                </div>
+
+                {{ sales_table(sales) }}
+
+            </section>
+
+
+            <section class="panel">
+
+                <h2>Perlu Restock</h2>
+
+                {% for product in products
+                    if product.stock <= low_stock %}
+
+                <div class="stockline">
+
+                    <span class="stockline-name">
+                        {{ product_thumb(product) }}
+                        {{ product.name }}
+                    </span>
+
+                    <span class="{{ 'badge-danger' if product.stock == 0 else 'pill' }}">
+                        {{ product.stock }} unit
+                    </span>
+
+                </div>
+
+                {% else %}
+
+                {{ empty_state('Semua stok aman.',
+                    'Tidak ada produk yang perlu restock.') }}
+
+                {% endfor %}
+
+            </section>
+
+        </div>
+
+
+        <!-- ================= PRODUK ================= -->
+
+        {% elif page == 'Produk' %}
+
+        <section class="panel">
+
+            <h2>Tambah Produk Baru</h2>
+
+            <p>
+                Masukkan informasi barang dagangan Anda.
+            </p>
+
+            <form action="{{ url_for('produk') }}"
+    method="POST"
+    class="formgrid"
+    enctype="multipart/form-data">
+
+    <input type="hidden"
+        name="csrf_token"
+        value="{{ csrf_token() }}">
+
+    <input type="hidden"
+        name="action"
+        value="add">
+                
+                <label class="photo-field">
+
+                    Foto Produk
+
+                    <span class="photo-picker">
+
+                        <img class="photo-preview" alt="" hidden>
+
+                        <span class="photo-placeholder">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <rect x="3" y="5" width="18" height="14" rx="2"/>
+                                <circle cx="9" cy="10" r="2"/>
+                                <path d="M21 16l-5-5-8 8"/>
+                            </svg>
+                            Pilih foto
+                        </span>
+
+                        <input type="file"
+                            id="product-image"
+                            name="image"
+                            accept="image/png,image/jpeg,image/webp,image/gif"
+                            class="photo-input">
+
+                    </span>
+
+                </label>
+
+                <label>
+                    Nama Produk
+                    <input type="text"
+                        name="name"
+                        placeholder="Contoh: Indomie"
+                        maxlength="100"
+                        required>
+                </label>
+
+                <label>
+                    Harga Jual (Rp)
+                    <input type="number"
+                        name="price"
+                        placeholder="3500"
+                        min="0"
+                        required>
+                </label>
+
+                <label>
+                    Stok Awal
+                    <input type="number"
+                        name="stock"
+                        placeholder="50"
+                        min="0"
+                        required>
+                </label>
+
+                <button type="submit">
+                    + Tambah Produk
+                </button>
+
+            </form>
+
+            <small class="form-hint">
+                Foto opsional · PNG, JPG, WEBP, atau GIF · maksimal 2 MB.
+            </small>
+
+        </section>
+
+
+        <section class="panel">
+
+            <div class="section-heading">
+
+                <h2>Daftar Produk</h2>
+
+                <span>{{ products | length }} Produk</span>
+
+            </div>
+
+            <input type="search"
+                id="searchInput"
+                placeholder="Cari nama produk..."
+                class="search-input">
+
+            <div class="tablewrap">
+
+                <table id="productTable">
+
+                    <thead>
+
+                        <tr>
+                            <th>ID</th>
+                            <th>Produk</th>
+                            <th>Harga Jual</th>
+                            <th>Stok</th>
+                            <th>Status</th>
+                            <th>Aksi</th>
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        {% for product in products %}
+
+                        <tr>
+
+                            <td>{{ product.id }}</td>
+
+                            <td>
+                                <span class="product-cell">
+                                    {{ product_thumb(product, 'md') }}
+                                    {{ product.name }}
+                                </span>
+                            </td>
+
+                            <td>
+                                {{ product.price | rupiah }}
+                            </td>
+
+                            <td>{{ product.stock }}</td>
+
+                            <td>
+
+                                {% if product.stock == 0 %}
+
+                                <span class="badge-danger">
+                                    Habis
+                                </span>
+
+                                {% elif product.stock <= low_stock %}
+
+                                <span class="pill">
+                                    Menipis
+                                </span>
+
+                                {% else %}
+
+                                <span class="badge-success">
+                                    Tersedia
+                                </span>
+
+                                {% endif %}
+
+                            </td>
+
+                            <td>
+
+                                <details>
+
+                                    <summary>
+                                        Edit / Hapus
+                                    </summary>
+
+                                    <form method="POST"
+                                        class="edit-form"
+                                        enctype="multipart/form-data">
+
+                                        <input type="hidden"
+                                        name="csrf_token"
+                                        value="{{ csrf_token() }}">
+                                        
+                                        <input type="hidden"
+                                            name="id"
+                                            value="{{ product.id }}">
+
+                                        <input type="hidden"
+                                            name="action"
+                                            value="edit">
+
+                                        <label>
+
+                                            Nama Produk
+
+                                            <input type="text"
+                                                name="name"
+                                                value="{{ product.name }}"
+                                                required>
+
+                                        </label>
+
+                                        <label>
+
+                                            Harga
+
+                                            <input type="number"
+                                                name="price"
+                                                value="{{ product.price }}"
+                                                min="0"
+                                                required>
+
+                                        </label>
+
+                                        <label>
+
+                                            Ganti Foto
+
+                                            <input type="file"
+                                                name="image"
+                                                accept="image/png,image/jpeg,image/webp,image/gif">
+
+                                        </label>
+
+                                        {% if product.image %}
+
+                                        <label class="checkbox">
+                                            <input type="checkbox"
+                                                name="remove_image"
+                                                value="1">
+                                            Hapus foto
+                                        </label>
+
+                                        {% endif %}
+
+                                        <button type="submit">
+                                            Simpan
+                                        </button>
+
+                                    </form>
+
+
+                                    <form method="POST"
+                                        onsubmit="return confirm('Hapus produk ini?')">
+                                        
+                                         <input type="hidden"
+                                            name="csrf_token"
+                                            value="{{ csrf_token() }}">
+                                        
+                                         <input type="hidden"
+                                            name="id"
+                                            value="{{ product.id }}">
+
+                                        <button type="submit"
+                                            name="action"
+                                            value="delete"
+                                            class="danger">
+
+                                            Hapus
+
+                                        </button>
+
+                                    </form>
+
+                                </details>
+
+                            </td>
+
+                        </tr>
+
+                        {% else %}
+
+                        <tr>
+                            <td colspan="6">
+                                {{ empty_state('Belum ada produk.',
+                                    'Tambahkan produk pertama Anda lewat form di atas.') }}
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+
+        <!-- ================= KASIR ================= -->
+
+        {% elif page == 'Kasir' %}
+
+        <section class="panel">
+
+            <h2>Transaksi Penjualan</h2>
+
+            <p>
+                Pilih barang yang dibeli pelanggan.
+                Stok akan berkurang secara otomatis.
+            </p>
+
+            {% if products %}
+
+            <div class="product-grid" id="productGrid">
+
+                {% for product in products %}
+
+                <button type="button"
+                    class="product-tile"
+                    data-id="{{ product.id }}"
+                    {% if product.stock == 0 %}disabled{% endif %}>
+
+                    {{ product_thumb(product, 'lg') }}
+
+                    <span class="tile-name">{{ product.name }}</span>
+
+                    <span class="tile-price">{{ product.price | rupiah }}</span>
+
+                    <span class="tile-stock">
+                        {{ 'Habis' if product.stock == 0 else 'Stok ' ~ product.stock }}
+                    </span>
+
+                </button>
+
+                {% endfor %}
+
+            </div>
+
+            {% endif %}
+
+            <form method="POST" class="formgrid">
+               
+                <input type="hidden"
+                     name="csrf_token"
+                    value="{{ csrf_token() }}">
+                
+                    {{ product_select(products) }}
+
+                <label>
+
+                    Jumlah Pembelian
+
+                    <input type="number"
+                        name="qty"
+                        id="qtyInput"
+                        min="1"
+                        placeholder="1"
+                        required>
+
+                </label>
+
+                <button type="submit">
+                    Simpan Transaksi
+                </button>
+
+            </form>
+
+        </section>
+
+
+        <section class="panel">
+
+            <h2>Riwayat Transaksi</h2>
+
+            {{ sales_table(sales) }}
+
+        </section>
+
+
+        <!-- ================= STOK ================= -->
+
+        {% elif page == 'Stok' %}
+
+        <section class="panel">
+
+            <h2>Pengelolaan Stok</h2>
+
+            <p>
+                Catat stok barang masuk dan barang keluar.
+            </p>
+
+            <form method="POST" class="formgrid">
+                
+                <input type="hidden"
+                    name="csrf_token"
+                    value="{{ csrf_token() }}">
+               
+                    {{ product_select(products) }}
+
+                <label>
+
+                    Jenis Perubahan
+
+                    <select name="direction">
+
+                        <option value="in">
+                            Stok Masuk
+                        </option>
+
+                        <option value="out">
+                            Stok Keluar
+                        </option>
+
+                    </select>
+
+                </label>
+
+
+                <label>
+
+                    Jumlah Barang
+
+                    <input type="number"
+                        name="qty"
+                        min="1"
+                        required>
+
+                </label>
+
+
+                <button type="submit">
+                    Perbarui Stok
+                </button>
+
+            </form>
+
+        </section>
+
+
+        <!-- GRAFIK DISTRIBUSI PERSEDIAAN -->
+
+        <div class="split">
+
+            <section class="panel">
+
+                <div class="section-heading">
+
+                    <h2>Distribusi Persediaan Barang</h2>
+
+                    <span class="legend">
+                        <i class="dot dot-ok"></i>Tersedia
+                        <i class="dot dot-low"></i>Menipis
+                        <i class="dot dot-out"></i>Habis
+                    </span>
+
+                </div>
+
+                {% if chart_stock.labels %}
+
+                <div class="chart-box"
+                    data-rows="{{ chart_stock.labels | length }}">
+                    <canvas id="stockChart"
+                        aria-label="Jumlah stok per produk"></canvas>
+                </div>
+
+                {% else %}
+
+                {{ empty_state('Belum ada produk.',
+                    'Tambahkan produk untuk melihat distribusi stok.') }}
+
+                {% endif %}
+
+            </section>
+
+
+            <section class="panel">
+
+                <div class="section-heading">
+
+                    <h2>Status Persediaan</h2>
+
+                </div>
+
+                {% if chart_stock.labels %}
+
+                <div class="chart-box chart-box-doughnut">
+                    <canvas id="stockStatusChart"
+                        aria-label="Distribusi status persediaan"></canvas>
+                </div>
+
+                {% else %}
+
+                {{ empty_state('Belum ada data.') }}
+
+                {% endif %}
+
+            </section>
+
+        </div>
+
+
+        <section class="panel">
+
+            <h2>Riwayat Perubahan Stok</h2>
+
+            <div class="tablewrap">
+
+                <table>
+
+                    <thead>
+
+                        <tr>
+                            <th>Waktu</th>
+                            <th>Produk</th>
+                            <th>Perubahan</th>
+                            <th>Keterangan</th>
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        {% for movement in movements %}
+
+                        <tr>
+
+                            <td>{{ movement.created }}</td>
+
+                            <td>{{ movement.name }}</td>
+
+                            <td>
+
+                                {% if movement.qty > 0 %}
+
+                                <span class="badge-success">
+                                    +{{ movement.qty }}
+                                </span>
+
+                                {% else %}
+
+                                <span class="badge-danger">
+                                    {{ movement.qty }}
+                                </span>
+
+                                {% endif %}
+
+                            </td>
+
+                            <td>{{ movement.reason }}</td>
+
+                        </tr>
+
+                        {% else %}
+
+                        <tr>
+                            <td colspan="4">
+                                {{ empty_state('Belum ada perubahan stok.',
+                                    'Catat stok masuk atau keluar lewat form di atas.') }}
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+
+        <!-- ================= LAPORAN ================= -->
+
+        {% elif page == 'Laporan' %}
+
+        <section class="cards report-cards">
+
+            <article class="stat-card">
+
+                <div class="stat-icon green">Rp</div>
+
+                <span>Total Omzet</span>
+
+                <strong>{{ total | rupiah }}</strong>
+
+                <small>Seluruh periode</small>
+
+            </article>
+
+
+            <article class="stat-card">
+
+                <div class="stat-icon blue">↗</div>
+
+                <span>Total Transaksi</span>
+
+                <strong>{{ sales | length }}</strong>
+
+                <small>Seluruh transaksi</small>
+
+            </article>
+
+
+            <article class="stat-card">
+
+                <div class="stat-icon purple">▤</div>
+
+                <span>Produk Terjual</span>
+
+                <strong>{{ units }}</strong>
+
+                <small>Total unit terjual</small>
+
+            </article>
+
+        </section>
+
+
+        <div class="split">
+
+            <section class="panel">
+
+                <div class="section-heading">
+
+                    <h2>Tren Omzet Harian</h2>
+
+                    <span>30 hari terakhir</span>
+
+                </div>
+
+                <div class="chart-box">
+                    <canvas id="salesChart"
+                        aria-label="Grafik omzet 30 hari terakhir"></canvas>
+                </div>
+
+            </section>
+
+
+            <section class="panel">
+
+                <div class="section-heading">
+
+                    <h2>Produk Terlaris</h2>
+
+                    <span>Unit terjual</span>
+
+                </div>
+
+                {% if chart_top.labels %}
+
+                <div class="chart-box">
+                    <canvas id="topChart"
+                        aria-label="Lima produk terlaris"></canvas>
+                </div>
+
+                {% else %}
+
+                {{ empty_state('Belum ada penjualan.') }}
+
+                {% endif %}
+
+            </section>
+
+        </div>
+
+
+        <section class="panel">
+
+            <div class="section-heading">
+
+                <h2>Laporan Penjualan</h2>
+
+                <button onclick="window.print()">
+                    Cetak Laporan
+                </button>
+
+            </div>
+
+            {{ sales_table(sales) }}
+
+        </section>
+
+        {% endif %}
+
+
+        <!-- ================= FOOTER ================= -->
+
+        <footer>
+
+            &copy; 2026 WarungPintar.
+            Smart Store Management System.
+
+        </footer>
+
+    </main>
+
+</div>
+
+
+<!-- ================= DATA GRAFIK ================= -->
+
+{% set chart_data = {
+    'sales': chart_sales | default(none),
+    'stock': chart_stock | default(none),
+    'top': chart_top | default(none)
+} %}
+
+<div id="chartData" data-json="{{ chart_data | tojson | forceescape }}" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+
 </body>
+
 </html>
