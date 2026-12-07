@@ -36,7 +36,14 @@ BASE_DIR = Path(__file__).resolve().parent
 
 load_dotenv(BASE_DIR / ".env")
 
-app = Flask(__name__)
+app = Flask(
+    __name__,
+    static_folder=str(BASE_DIR / "static"),
+    template_folder=str(BASE_DIR / "templates"),
+    static_url_path="/static"
+)
+
+app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
 
 # Mengaktifkan login Google
 init_auth(app)
@@ -828,6 +835,20 @@ def laporan():
 # ==========================================
 
 if __name__ == "__main__":
+
+    print("LOKASI PROJECT:", BASE_DIR)
+    print("LOKASI STATIC:", app.static_folder)
+
+    js_path = BASE_DIR / "static" / "js" / "app.js"
+
+    print("LOKASI APP.JS:", js_path)
+    print("APP.JS TERSEDIA:", js_path.exists())
+
+    if js_path.exists():
+        print(
+            "KODE GRAFIK TERSEDIA:",
+            "Data grafik:" in js_path.read_text(encoding="utf-8")
+        )
 
     app.run(
         host="127.0.0.1",

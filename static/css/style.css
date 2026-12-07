@@ -1724,3 +1724,19 @@ footer {
     }
 
 }
+
+.chart-box {
+    position: relative;
+    width: 100%;
+    height: 300px;
+    min-height: 280px;
+}
+
+.chart-box-doughnut {
+    height: 280px;
+}
+
+.chart-box canvas {
+    display: block;
+    max-width: 100%;
+}

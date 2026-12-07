@@ -85,25 +85,51 @@ document.addEventListener("DOMContentLoaded", function () {
 
 });
 
+
 // ==========================================
-// GRAFIK DASHBOARD DAN LAPORAN
+// GRAFIK DASHBOARD, STOK DAN LAPORAN
 // ==========================================
 
 document.addEventListener("DOMContentLoaded", function () {
 
     const chartData = document.getElementById("chartData");
 
-    if (!chartData || typeof Chart === "undefined") {
+    if (!chartData) {
+        console.error("Data grafik tidak ditemukan.");
         return;
     }
 
-    const data = JSON.parse(chartData.dataset.json);
+    if (typeof Chart === "undefined") {
+        console.error("Chart.js gagal dimuat.");
+        return;
+    }
 
-    function createChart(id, type, labels, values, title, colors) {
+    let data;
+
+    try {
+        data = JSON.parse(chartData.dataset.json);
+    } catch (error) {
+        console.error("Data grafik tidak valid:", error);
+        return;
+    }
+
+    console.log("Data grafik:", data);
+
+    function drawChart(id, type, labels, values, label, colors) {
 
         const canvas = document.getElementById(id);
 
         if (!canvas) return;
+
+        const oldChart = Chart.getChart(canvas);
+
+        if (oldChart) {
+            oldChart.destroy();
+        }
+
+        const textColor = getComputedStyle(
+            document.documentElement
+        ).getPropertyValue("--text").trim();
 
         new Chart(canvas, {
             type: type,
@@ -111,13 +137,14 @@ document.addEventListener("DOMContentLoaded", function () {
             data: {
                 labels: labels,
                 datasets: [{
-                    label: title,
+                    label: label,
                     data: values,
                     backgroundColor: colors,
                     borderColor: "#16845b",
-                    borderWidth: 2,
+                    borderWidth: type === "line" ? 3 : 0,
                     borderRadius: 6,
-                    tension: 0.4
+                    tension: 0.35,
+                    pointRadius: 4
                 }]
             },
 
@@ -127,66 +154,92 @@ document.addEventListener("DOMContentLoaded", function () {
 
                 plugins: {
                     legend: {
-                        display: type === "doughnut"
+                        display: type === "doughnut",
+                        labels: {
+                            color: textColor
+                        }
                     }
                 },
 
                 scales: type === "doughnut" ? {} : {
+                    x: {
+                        ticks: {
+                            color: textColor
+                        }
+                    },
                     y: {
-                        beginAtZero: true
+                        beginAtZero: true,
+                        ticks: {
+                            color: textColor
+                        }
                     }
                 }
             }
         });
     }
 
-    // Grafik penjualan
+    // Grafik omzet penjualan
     if (data.sales) {
-        createChart(
+
+        drawChart(
             "salesChart",
             "line",
             data.sales.labels,
             data.sales.revenue,
             "Omzet Penjualan",
-            "#16845b"
+            "rgba(22, 132, 91, 0.2)"
         );
     }
 
-    // Grafik jumlah persediaan
+    // Grafik persediaan
     if (data.stock) {
-        createChart(
+
+        const stockColors = data.stock.stock.map(
+            function (stock) {
+
+                if (stock === 0) return "#d65151";
+
+                if (stock <= data.stock.low_limit)
+                    return "#e9a23b";
+
+                return "#2fa36b";
+            }
+        );
+
+        drawChart(
             "stockChart",
             "bar",
             data.stock.labels,
             data.stock.stock,
-            "Jumlah Stok",
-            "#39a875"
+            "Jumlah Persediaan",
+            stockColors
         );
 
-        // Grafik status persediaan
-        createChart(
+        drawChart(
             "stockStatusChart",
             "doughnut",
             data.stock.status_labels,
             data.stock.status_values,
-            "Status Stok",
+            "Status Persediaan",
             ["#2fa36b", "#e9a23b", "#d65151"]
         );
     }
 
     // Grafik produk terlaris
     if (data.top) {
-        createChart(
+
+        drawChart(
             "topChart",
             "bar",
             data.top.labels,
             data.top.units,
-            "Produk Terlaris",
+            "Unit Terjual",
             "#16845b"
         );
     }
 
 });
+
 
 // ==========================================
 // PENCARIAN PRODUK
