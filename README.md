@@ -77,6 +77,9 @@ File konfigurasi rahasia dan database pengguna tidak disertakan dalam repository
 
 ## Tim Pengembang
 
-Tugas Akhir Dasar-Dasar Pemrograman.
+Tugas Akhir Dasar-Dasar Pemrograman. 
+Kelompok 5 DDP1 D
 
-Tambahkan nama dan NPM seluruh anggota kelompok pada bagian ini.
+Fadhil Mahardika Agus 2606887683
+Velsyana Tri Anggita 2606806944
+Krasivaya Devushka Pardede 2606887935
